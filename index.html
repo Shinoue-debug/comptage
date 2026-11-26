@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Aperçu de démonstration du tableau de bord de comptage de personnes par Arduino et Flask."
+    />
+    <meta name="theme-color" content="#101b2a" />
+    <title>Comptage — aperçu du tableau de bord</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172436;
+        background: #f3f6fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink: #172436;
+        --muted: #718095;
+        --line: #e5eaf0;
+        --blue: #4779ee;
+        --teal: #17a996;
+        --orange: #e99b46;
+        --red: #df6e70;
+      }
+
+      * { box-sizing: border-box; }
+      body { min-width: 320px; margin: 0; }
+      a { color: inherit; }
+      .shell { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 76px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 12px;
+        color: white;
+        background: var(--ink);
+        font-size: 15px;
+        font-weight: 800;
+      }
+      .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.02em; }
+      .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .top-links { display: flex; align-items: center; gap: 22px; font-size: 13px; }
+      .top-links a { text-decoration: none; }
+      .top-links a:hover { color: var(--blue); }
+      .source-link {
+        padding: 10px 15px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: white;
+        font-weight: 650;
+      }
+
+      main { padding: 44px 0 56px; }
+      .intro {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        margin: 0 0 11px;
+        color: var(--blue);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+      }
+      h1 { margin: 0; font-size: clamp(30px, 4vw, 43px); letter-spacing: -.055em; line-height: 1.06; }
+      .intro-copy { max-width: 550px; margin: 12px 0 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+      .demo-badge {
+        flex: 0 0 auto;
+        padding: 10px 13px;
+        border: 1px solid #f1d8a2;
+        border-radius: 999px;
+        color: #815d1e;
+        background: #fff8e8;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .demo-note {
+        display: flex;
+        align-items: start;
+        gap: 11px;
+        margin: 25px 0;
+        padding: 14px 16px;
+        border: 1px solid #dce7fa;
+        border-radius: 13px;
+        color: #415979;
+        background: #edf4ff;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .demo-note strong { color: #253e60; }
+      .info-icon {
+        display: grid;
+        flex: 0 0 21px;
+        width: 21px;
+        height: 21px;
+        place-items: center;
+        border-radius: 50%;
+        color: white;
+        background: var(--blue);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 5px 20px rgb(23 36 54 / 3%);
+      }
+      .metric { min-height: 142px; padding: 19px; }
+      .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .metric-label { color: var(--muted); font-size: 12px; font-weight: 650; }
+      .metric-icon {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 11px;
+        font-size: 16px;
+      }
+      .metric-icon.blue { color: var(--blue); background: #edf2ff; }
+      .metric-icon.teal { color: var(--teal); background: #e7f7f3; }
+      .metric-icon.orange { color: var(--orange); background: #fff3e5; }
+      .metric-icon.red { color: var(--red); background: #fff0ef; }
+      .metric-value { margin-top: 15px; font-size: 34px; font-weight: 780; letter-spacing: -.05em; }
+      .metric-foot { margin-top: 4px; color: var(--muted); font-size: 11px; }
+
+      .content-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr); gap: 16px; margin-top: 16px; }
+      .panel { padding: 21px; }
+      .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+      h2 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+      .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+      .period { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: #617085; background: white; font: inherit; font-size: 11px; }
+      .chart { display: flex; align-items: end; gap: clamp(8px, 2vw, 20px); height: 186px; margin-top: 23px; padding: 0 5px; border-bottom: 1px solid var(--line); }
+      .day { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: end; height: 100%; gap: 9px; }
+      .bars { display: flex; align-items: end; gap: 5px; height: 150px; }
+      .bar { width: clamp(9px, 1.6vw, 18px); min-height: 8px; border-radius: 5px 5px 2px 2px; }
+      .bar.in { background: #5d8af1; }
+      .bar.out { background: #9dc8f6; }
+      .day-label { padding-bottom: 10px; color: var(--muted); font-size: 10px; }
+      .legend { display: flex; gap: 17px; margin-top: 17px; color: var(--muted); font-size: 10px; }
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .legend i { width: 8px; height: 8px; border-radius: 3px; background: #5d8af1; }
+      .legend .out-key { background: #9dc8f6; }
+
+      .occupancy { margin-top: 19px; padding: 17px; border-radius: 13px; background: #f6f8fb; }
+      .occupancy-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .occupancy-top strong { font-size: 13px; }
+      .occupancy-value { color: var(--blue); font-size: 12px; font-weight: 750; }
+      .progress { height: 8px; margin-top: 13px; overflow: hidden; border-radius: 99px; background: #e4e9f0; }
+      .progress span { display: block; width: 36%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4779ee, #62b9e9); }
+      .occupancy-foot { display: flex; justify-content: space-between; margin-top: 9px; color: var(--muted); font-size: 10px; }
+      .events { display: grid; gap: 0; margin-top: 15px; }
+      .event { display: flex; align-items: center; gap: 11px; padding: 12px 0; border-bottom: 1px solid #eef1f5; }
+      .event:last-child { border-bottom: 0; }
+      .event-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--teal); }
+      .event-dot.exit { background: var(--orange); }
+      .event-info { min-width: 0; flex: 1; }
+      .event-title { font-size: 11px; font-weight: 700; }
+      .event-detail { margin-top: 3px; color: var(--muted); font-size: 10px; }
+      .event-time { color: var(--muted); font-size: 10px; }
+      .device-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #eef1f5; }
+      .device-row:last-child { border-bottom: 0; }
+      .device-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; color: #496d9d; background: #edf3fa; }
+      .device-text { flex: 1; }
+      .device-name { font-size: 11px; font-weight: 700; }
+      .device-type { margin-top: 3px; color: var(--muted); font-size: 10px; }
+      .device-state { color: #8a6c38; font-size: 10px; font-weight: 700; }
+
+      footer { padding: 22px 0 28px; color: var(--muted); font-size: 11px; text-align: center; }
+      footer a { color: var(--blue); text-decoration: none; }
+
+      @media (max-width: 760px) {
+        .shell { padding: 0 18px; }
+        .intro { align-items: start; flex-direction: column; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .content-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 480px) {
+        .topbar { min-height: 66px; }
+        .top-links { gap: 10px; }
+        .top-links > a:first-child { display: none; }
+        .source-link { padding: 9px 11px; font-size: 11px; }
+        main { padding-top: 32px; }
+        .metric { min-height: 126px; padding: 15px; }
+        .metric-value { font-size: 30px; }
+        .panel { padding: 16px; }
+        .chart { gap: 7px; }
+        .bars { gap: 3px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="shell topbar">
+      <a class="brand" href="#" aria-label="Compteur de personnes, aperçu">
+        <span class="brand-mark" aria-hidden="true">CP</span>
+        <span>
+          <span class="brand-name">Compteur de personnes</span>
+          <span class="brand-caption">Arduino UNO · Flask</span>
+        </span>
+      </a>
+      <nav class="top-links" aria-label="Navigation principale">
+        <a href="#activite">Activité</a>
+        <a class="source-link" href="https://github.com/Shinoue-debug/comptage" target="_blank" rel="noopener noreferrer">Code source ↗</a>
+      </nav>
+    </header>
+
+    <main class="shell">
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Tableau de bord IoT</p>
+          <h1 id="page-title">Les passages, en un regard.</h1>
+          <p class="intro-copy">
+            Une interface de suivi des entrées et sorties, conçue autour d’un Arduino UNO,
+            de capteurs ultrason et d’une application Flask.
+          </p>
+        </div>
+        <span class="demo-badge">Aperçu de démonstration</span>
+      </section>
+
+      <aside class="demo-note" aria-label="Information sur les données">
+        <span class="info-icon" aria-hidden="true">i</span>
+        <span><strong>Valeurs fictives :</strong> cette page présente uniquement l’interface. Le comptage réel nécessite le serveur Flask et l’Arduino connectés localement.</span>
+      </aside>
+
+      <section class="metrics" aria-label="Indicateurs de démonstration">
+        <article class="card metric">
+          <div class="metric-top"><span class="metric-label">Personnes présentes</span><span class="metric-icon blue" aria-hidden="true">◎</span></div>
+          <div class="metric-value">18</div>
+          <div class="metric-foot">Effectif actuel · exemple</div>
+        </article>
+        <article class="card metric">
+          <div class="metric-top"><span class="metric-label">Entrées aujourd’hui</span><span class="metric-icon teal" aria-hidden="true">↘</span></div>
+          <div class="metric-value">26</div>
+          <div class="metric-foot">Passages détectés · exemple</div>
+        </article>
+        <article class="card metric">
+          <div class="metric-top"><span class="metric-label">Sorties aujourd’hui</span><span class="metric-icon orange" aria-hidden="true">↗</span></div>
+          <div class="metric-value">8</div>
+          <div class="metric-foot">Passages détectés · exemple</div>
+        </article>
+        <article class="card metric">
+          <div class="metric-top"><span class="metric-label">Capacité indicative</span><span class="metric-icon red" aria-hidden="true">⌂</span></div>
+          <div class="metric-value">50</div>
+          <div class="metric-foot">Limite paramétrable · exemple</div>
+        </article>
+      </section>
+
+      <div class="content-grid">
+        <section class="card panel" aria-labelledby="chart-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="chart-title">Flux de passages</h2>
+              <p class="panel-subtitle">Entrées et sorties · semaine de démonstration</p>
+            </div>
+            <span class="period">7 jours</span>
+          </div>
+          <div class="chart" role="img" aria-label="Graphique de démonstration des entrées et sorties sur sept jours">
+            <div class="day"><div class="bars"><span class="bar in" style="height:46%"></span><span class="bar out" style="height:28%"></span></div><span class="day-label">Lun</span></div>
+            <div class="day"><div class="bars"><span class="bar in" style="height:69%"></span><span class="bar out" style="height:42%"></span></div><span class="day-label">Mar</span></div>
+            <div class="day"><div class="bars"><span class="bar in" style="height:55%"></span><span class="bar out" style="height:35%"></span></div><span class="day-label">Mer</span></div>
+            <div class="day"><div class="bars"><span class="bar in" style="height:86%"></span><span class="bar out" style="height:52%"></span></div><span class="day-label">Jeu</span></div>
+            <div class="day"><div class="bars"><span class="bar in" style="height:63%"></span><span class="bar out" style="height:39%"></span></div><span class="day-label">Ven</span></div>
+            <div class="day"><div class="bars"><span class="bar in" style="height:35%"></span><span class="bar out" style="height:23%"></span></div><span class="day-label">Sam</span></div>
+            <div class="day"><div class="bars"><span class="bar in" style="height:18%"></span><span class="bar out" style="height:12%"></span></div><span class="day-label">Dim</span></div>
+          </div>
+          <div class="legend"><span><i></i>Entrées</span><span><i class="out-key"></i>Sorties</span></div>
+
+          <div class="occupancy" aria-label="Occupation de démonstration">
+            <div class="occupancy-top"><strong>Occupation de la salle</strong><span class="occupancy-value">18 / 50 personnes</span></div>
+            <div class="progress" role="img" aria-label="36 pour cent de la capacité"><span></span></div>
+            <div class="occupancy-foot"><span>36 % occupé</span><span>32 places restantes</span></div>
+          </div>
+        </section>
+
+        <div>
+          <section class="card panel" id="activite" aria-labelledby="events-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="events-title">Derniers événements</h2>
+                <p class="panel-subtitle">Exemples d’activité du capteur</p>
+              </div>
+            </div>
+            <div class="events">
+              <div class="event"><span class="event-dot" aria-hidden="true"></span><span class="event-info"><span class="event-title">Entrée détectée</span><span class="event-detail">Effectif : 18 personnes</span></span><time class="event-time">10:42</time></div>
+              <div class="event"><span class="event-dot exit" aria-hidden="true"></span><span class="event-info"><span class="event-title">Sortie détectée</span><span class="event-detail">Effectif : 17 personnes</span></span><time class="event-time">10:38</time></div>
+              <div class="event"><span class="event-dot" aria-hidden="true"></span><span class="event-info"><span class="event-title">Entrée détectée</span><span class="event-detail">Effectif : 18 personnes</span></span><time class="event-time">10:31</time></div>
+            </div>
+          </section>
+
+          <section class="card panel" style="margin-top:16px" aria-labelledby="hardware-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="hardware-title">Matériel du prototype</h2>
+                <p class="panel-subtitle">Éléments présentés dans le projet</p>
+              </div>
+            </div>
+            <div style="margin-top:9px">
+              <div class="device-row"><span class="device-icon" aria-hidden="true">⌁</span><span class="device-text"><span class="device-name">Capteurs HC-SR04</span><span class="device-type">Détection entrée / sortie</span></span><span class="device-state">× 2</span></div>
+              <div class="device-row"><span class="device-icon" aria-hidden="true">▦</span><span class="device-text"><span class="device-name">Arduino UNO</span><span class="device-type">Acquisition des passages</span></span><span class="device-state">USB</span></div>
+              <div class="device-row"><span class="device-icon" aria-hidden="true">◫</span><span class="device-text"><span class="device-name">Application Flask</span><span class="device-type">Tableau de bord local</span></span><span class="device-state">Local</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="shell">
+      Aperçu visuel uniquement — <a href="https://github.com/Shinoue-debug/comptage" target="_blank" rel="noopener noreferrer">consulter le code du projet</a>
+    </footer>
+  </body>
+</html>
